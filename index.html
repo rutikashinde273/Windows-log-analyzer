@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file:; connect-src 'none'; form-action 'none'">
+<title>Windows Security Event Log Triage Tool</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <h1>Windows Security Event Log Triage Tool</h1>
+  <p class="privacy" role="note">Your Windows security logs are analysed locally in your browser. Files are not uploaded or transmitted anywhere.</p>
+  <p class="muted">Educational SOC triage tool. Findings indicate activity that may deserve investigation and do not prove malicious behaviour. Only analyse logs from systems you own or are authorised to investigate.</p>
+</header>
+<main>
+<section aria-labelledby="h-load">
+  <h2 id="h-load">1. Load events</h2>
+  <div id="drop" class="drop">
+    <label for="file">Choose a CSV file, or drag it here</label>
+    <input type="file" id="file" accept=".csv,text/csv">
+  </div>
+  <p id="status" role="status"></p>
+  <div class="row" role="group" aria-label="Demo data">
+    <span class="badge">Demo Data</span>
+    <button type="button" data-sample="normal-windows-events">Load Normal Sample</button>
+    <button type="button" data-sample="password-guessing">Load Password Guessing Sample</button>
+    <button type="button" data-sample="account-persistence">Load Privilege Escalation Sample</button>
+    <button type="button" data-sample="suspicious-admin-activity">Load Mixed SOC Sample</button>
+  </div>
+  <details><summary>How to export logs from Windows</summary>
+    <ol>
+      <li>Open Event Viewer, then Windows Logs, then Security.</li>
+      <li>Select <em>Save All Events As…</em> and choose CSV. This export has no Message text, so the tool can only count and classify events.</li>
+      <li>For full correlation, run PowerShell as Administrator: <code>Get-WinEvent -FilterHashtable @{LogName='Security';Id=4624,4625,4688,4720,4726,4728,4732,1102} -MaxEvents 5000 | Select TimeCreated,Id,LevelDisplayName,ProviderName,Message | Export-Csv events.csv -NoTypeInformation</code></li>
+      <li>Upload the CSV here.</li>
+    </ol></details>
+</section>
+<section aria-labelledby="h-set">
+  <h2 id="h-set">2. Settings</h2>
+  <div class="row">
+    <label>Failed login threshold <input type="number" id="thr" min="2" value="5"></label>
+    <label>Failed login time window (minutes, 0 = off) <input type="number" id="win" min="0" value="10"></label>
+    <label>Success-after-failure window (minutes) <input type="number" id="swin" min="1" value="10"></label>
+    <label>Account-created to group-change window (minutes) <input type="number" id="pwin" min="1" value="60"></label>
+    <button type="button" id="reset">Reset Defaults</button>
+  </div>
+  <p class="muted">Security thresholds vary by environment. These values are educational defaults rather than universal SOC detection rules.</p>
+</section>
+<section id="results" hidden aria-labelledby="h-res">
+  <h2 id="h-res">3. Triage report</h2>
+  <div id="warn" role="alert"></div>
+  <div id="dash" class="cards"></div>
+  <div id="tops" class="cols"></div>
+  <h3>Filters</h3>
+  <div class="row">
+    <label>Search <input type="search" id="q"></label>
+    <label>Event ID <select id="fid"></select></label>
+    <label>Account <select id="facc"></select></label>
+    <label>Severity <select id="fsev"><option value="">All</option><option>High</option><option>Medium</option><option>Low</option><option>Informational</option></select></label>
+    <label>Source IP <select id="fip"></select></label>
+    <label>Event type <select id="ftype"></select></label>
+  </div>
+  <h3>Alerts</h3><div id="alerts"></div>
+  <h3>Timeline of noteworthy activity</h3><ol id="timeline"></ol>
+  <h3>Administrative / Privilege Activity</h3><div id="admin"></div>
+  <h3>Events</h3>
+  <div class="scroll"><table><caption class="sr">Parsed events (first 500 matching)</caption><thead><tr><th scope="col">Time</th><th scope="col">Event ID</th><th scope="col">Type</th><th scope="col">Severity</th><th scope="col">Account</th><th scope="col">Source IP</th></tr></thead><tbody id="rows"></tbody></table></div>
+</section>
+<section aria-labelledby="h-learn">
+  <h2 id="h-learn">How to Think Like a SOC Analyst</h2>
+  <ol><li>Identify the event.</li><li>Understand what happened.</li><li>Identify the affected user or system.</li><li>Determine whether the activity is expected.</li><li>Look for related events.</li><li>Correlate authentication and privilege activity.</li><li>Gather additional evidence.</li><li>Decide whether escalation is required.</li></ol>
+  <p><strong>One security event rarely tells the entire story. Analysts build context by correlating multiple events.</strong> A detection is a reason to investigate, not proof that an attacker is present.</p>
+  <h3>Event ID reference</h3><dl id="ref"></dl>
+  <h3>About the score</h3><p class="muted">The investigation score is an educational prioritisation aid built from visible points. It is not a probability of compromise.</p>
+</section>
+</main>
+<script src="samples-data.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
